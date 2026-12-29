@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta name="theme-color" content="#f4f6f8">
+<title>Sudoku – Reklamsız</title>
+<style>
+:root{--bg:#f4f6f8;--card:#fff;--ink:#17212b;--muted:#718096;--line:#d8dee7;--strong:#64748b;--blue:#2563eb;--blueSoft:#dbeafe;--given:#17212b;--user:#1d4ed8;--wrong:#dc2626;--green:#15803d}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;min-height:100dvh}
+.app{max-width:520px;margin:auto;padding:calc(14px + env(safe-area-inset-top)) 16px calc(22px + env(safe-area-inset-bottom))}
+header{display:flex;align-items:center;justify-content:space-between;margin:4px 2px 18px}
+h1{font-size:25px;margin:0;font-weight:800;letter-spacing:-.7px}
+.sub{font-size:12px;color:var(--muted);margin-top:3px}
+.pill{font-size:11px;font-weight:700;color:var(--green);background:#dcfce7;padding:7px 10px;border-radius:99px}
+.toolbar{display:flex;gap:8px;margin-bottom:12px}
+select,button{font:inherit;border:0;cursor:pointer}
+select{background:var(--card);color:var(--ink);padding:12px;border-radius:12px;flex:1;box-shadow:0 1px 3px #0000000b}
+button{border-radius:12px;padding:12px 14px;font-weight:650}
+.primary{background:var(--blue);color:white}
+.secondary{background:var(--card);color:var(--ink);box-shadow:0 1px 3px #0000000b}
+.stats{display:flex;justify-content:space-between;background:var(--card);padding:12px 15px;border-radius:14px;margin-bottom:12px}
+.stat{text-align:center;flex:1}
+.stat small{display:block;color:var(--muted);font-size:11px;margin-bottom:3px}
+.stat strong{font-size:17px;font-variant-numeric:tabular-nums}
+.board-wrap{background:var(--card);padding:9px;border-radius:17px;box-shadow:0 4px 18px #1e293b0b}
+#board{display:grid;grid-template-columns:repeat(9,1fr);aspect-ratio:1;border:2px solid #334155;border-radius:3px;overflow:hidden}
+.cell{position:relative;display:flex;align-items:center;justify-content:center;border-right:1px solid var(--line);border-bottom:1px solid var(--line);font-size:clamp(19px,5.8vw,27px);font-weight:550;background:white;min-width:0;cursor:pointer;user-select:none}
+.cell:nth-child(9n){border-right:0}
+.cell:nth-child(n+73){border-bottom:0}
+.cell:nth-child(3n){border-right:2px solid var(--strong)}
+.cell:nth-child(n+19):nth-child(-n+27),.cell:nth-child(n+46):nth-child(-n+54){border-bottom:2px solid var(--strong)}
+.cell.given{color:var(--given);font-weight:750}
+.cell.user{color:var(--user)}
+.cell.selected{background:#bfdbfe!important}
+.cell.peer{background:#f1f5f9}
+.cell.same{background:#dbeafe}
+.cell.error{color:var(--wrong);background:#fee2e2}
+.cell .notes{position:absolute;inset:2px;display:grid;grid-template-columns:repeat(3,1fr);grid-template-rows:repeat(3,1fr);font-size:clamp(7px,2.2vw,10px);font-weight:500;color:#64748b;line-height:1;align-items:center;justify-items:center}
+.cell .notes span{display:block}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin:12px 0}
+.actions button{background:var(--card);padding:12px 4px;font-size:12px;color:var(--ink);box-shadow:0 1px 3px #0000000b}
+.actions button.active{background:var(--blueSoft);color:var(--blue)}
+.numbers{display:grid;grid-template-columns:repeat(9,1fr);gap:6px}
+.numbers button{background:var(--card);padding:13px 0;font-size:21px;color:var(--blue);box-shadow:0 1px 3px #0000000b}
+.numbers button:disabled{opacity:.25}
+.bottom{display:flex;gap:8px;margin-top:12px}
+.bottom button{flex:1}
+.message{text-align:center;min-height:24px;color:var(--muted);font-size:13px;padding-top:10px}
+footer{text-align:center;color:#94a3b8;font-size:11px;margin-top:16px}
+@media(min-width:520px){.app{padding-top:24px}.cell{font-size:27px}}
+</style>
+</head>
+<body>
+<div class="app">
+<header><div><h1>Sudoku</h1><div class="sub">Sakin bir zihin molası</div></div><span class="pill">REKLAMSIZ</span></header>
+<div class="toolbar">
+<select id="level" aria-label="Zorluk seviyesi"><option value="easy">Kolay</option><option value="medium" selected>Orta</option><option value="hard">Zor</option><option value="expert">Uzman</option></select>
+<button class="primary" id="newGame">Yeni oyun</button>
+</div>
+<div class="stats">
+<div class="stat"><small>SÜRE</small><strong id="timer">00:00</strong></div>
+<div class="stat"><small>HATA</small><strong id="mistakes">0 / 3</strong></div>
+<div class="stat"><small>KALAN</small><strong id="remaining">0</strong></div>
+</div>
+<div class="board-wrap"><div id="board" role="grid" aria-label="Sudoku tahtası"></div></div>
+<div class="actions">
+<button id="notes">✎ Notlar: Kapalı</button>
+<button id="erase">Sil</button>
+<button id="undo">Geri al</button>
+<button id="hint">İpucu</button>
+</div>
+<div class="numbers" id="numbers"></div>
+<div class="bottom">
+<button class="secondary" id="check">Kontrol et</button>
+<button class="secondary" id="solve">Çözümü göster</button>
+</div>
+<div class="message" id="message">Bir kare seç, sonra bir rakama dokun.</div>
+<footer>Bu oyun cihazında çalışır. Reklam, üyelik veya takip yoktur.</footer>
+</div>
+<script>
+(()=> {
+const $=id=>document.getElementById(id);
+let puzzle=[],solution=[],values=[],fixed=[],notes=[],selected=-1,mistakes=0,seconds=0,timer=null,noteMode=false,history=[];
+const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+function candidates(g,r,c){let used=new Set();for(let i=0;i<9;i++){used.add(g[r][i]);used.add(g[i][c]);used.add(g[3*Math.floor(r/3)+Math.floor(i/3)][3*Math.floor(c/3)+i%3])}let out=[];for(let n=1;n<=9;n++)if(!used.has(n))out.push(n);return out}
+function fill(g){
+let best=null,opts=null;
+for(let r=0;r<9;r++)for(let c=0;c<9;c++)if(!g[r][c]){let o=candidates(g,r,c);if(!opts||o.length<opts.length){best=[r,c];opts=o;if(o.length===0)return false}}
+if(!best)return true;
+for(let n of shuffle(opts)){g[best[0]][best[1]]=n;if(fill(g))return true;g[best[0]][best[1]]=0}return false
+}
+function makeSolution(){let g=Array.from({length:9},()=>Array(9).fill(0));fill(g);return g.flat()}
+function makePuzzle(level){
+solution=makeSolution();puzzle=solution.slice();
+let remove={easy:34,medium:43,hard:51,expert:57}[level];
+for(let i of shuffle([...Array(81).keys()]).slice(0,remove))puzzle[i]=0;
+values=puzzle.slice();fixed=puzzle.map(v=>v!==0);notes=Array.from({length:81},()=>new Set());selected=-1;mistakes=0;seconds=0;history=[];noteMode=false;
+$('notes').textContent='✎ Notlar: Kapalı';$('notes').classList.remove('active');$('message').textContent='Bir kare seç, sonra bir rakama dok.';startTimer();render();
+}
+function startTimer(){if(timer)clearInterval(timer);timer=setInterval(()=>{seconds++;$('timer').textContent=fmt(seconds)},1000)}
+function fmt(s){return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}
+function render(){
+$('timer').textContent=fmt(seconds);$('mistakes').textContent=mistakes+' / 3';$('remaining').textContent=values.filter(v=>!v).length;
+let board=$('board');board.innerHTML='';
+for(let i=0;i<81;i++){
+let d=document.createElement('div');d.className='cell';d.setAttribute('role','gridcell');d.setAttribute('aria-label',`Satır ${Math.floor(i/9)+1}, sütun ${i%9+1}, ${values[i]||'boş'}`);
+let r=Math.floor(i/9),c=i%9;
+if(fixed[i])d.classList.add('given');else if(values[i])d.classList.add('user');
+if(selected>=0){let sr=Math.floor(selected/9),sc=selected%9;if(i===selected)d.classList.add('selected');else if(r===sr||c===sc||(Math.floor(r/3)===Math.floor(sr/3)&&Math.floor(c/3)===Math.floor(sc/3)))d.classList.add('peer');if(values[selected]&&values[i]===values[selected])d.classList.add('same')}
+if(values[i]){d.textContent=values[i];if(!fixed[i]&&values[i]!==solution[i])d.classList.add('error')}
+else if(notes[i].size){let n=document.createElement('div');n.className='notes';for(let x=1;x<=9;x++){let s=document.createElement('span');s.textContent=notes[i].has(x)?x:'';n.appendChild(s)}d.appendChild(n)}
+d.addEventListener('click',()=>{selected=i;render()});board.appendChild(d);
+}
+let counts=Array(10).fill(0);values.forEach(v=>{if(v)counts[v]++});
+$('numbers').innerHTML='';for(let n=1;n<=9;n++){let b=document.createElement('button');b.textContent=n;b.disabled=counts[n]===9;b.addEventListener('click',()=>enter(n));$('numbers').appendChild(b)}
+}
+function enter(n){
+if(selected<0){$('message').textContent='Önce tahtadan bir kare seç.';return}
+if(fixed[selected]){$('message').textContent='Başlangıç rakamları değiştirilemez.';return}
+history.push({values:values.slice(),notes:notes.map(s=>new Set(s)),mistakes});
+if(noteMode&&!values[selected]){notes[selected].has(n)?notes[selected].delete(n):notes[selected].add(n)}
+else{values[selected]=n;notes[selected].clear();if(n!==solution[selected]){mistakes++;$('message').textContent='Bu rakam doğru görünmüyor.'}else $('message').textContent='Güzel!';}
+render();if(values.every((v,i)=>v===solution[i]))win();
+if(mistakes>=3)$('message').textContent='3 hata yaptın. İstersen ipucuyla devam et.';
+}
+function erase(){if(selected<0||fixed[selected])return;history.push({values:values.slice(),notes:notes.map(s=>new Set(s)),mistakes});values[selected]=0;notes[selected].clear();render()}
+function undo(){let h=history.pop();if(!h)return;values=h.values;notes=h.notes;mistakes=h.mistakes;render();$('message').textContent='Son işlem geri alındı.'}
+function hint(){if(selected<0){selected=values.findIndex((v,i)=>!fixed[i]&&!v);if(selected<0)return}
+if(fixed[selected]||values[selected]){let i=values.findIndex((v,i)=>!fixed[i]&&!v);if(i<0)return;selected=i}
+history.push({values:values.slice(),notes:notes.map(s=>new Set(s)),mistakes});values[selected]=solution[selected];notes[selected].clear();render();$('message').textContent='Bir ipucu yerleştirildi.';if(values.every((v,i)=>v===solution[i]))win()}
+function win(){clearInterval(timer);$('message').textContent='Tebrikler! Sudoku tamamlandı. 🎉'}
+$('newGame').onclick=()=>makePuzzle($('level').value);
+$('notes').onclick=()=>{noteMode=!noteMode;$('notes').textContent='✎ Notlar: '+(noteMode?'Açık':'Kapalı');$('notes').classList.toggle('active',noteMode)};
+$('erase').onclick=erase;$('undo').onclick=undo;$('hint').onclick=hint;
+$('check').onclick=()=>{let wrong=values.some((v,i)=>v&&v!==solution[i]);$('message').textContent=wrong?'Bazı rakamlar hatalı. Kırmızı kareleri kontrol et.':'Şu ana kadar girilen rakamlar doğru.'};
+$('solve').onclick=()=>{if(confirm('Bu oyunun çözümünü gösterelim mi?')){values=solution.slice();notes=Array.from({length:81},()=>new Set());render();win()}};
+document.addEventListener('keydown',e=>{if(e.key>='1'&&e.key<='9')enter(+e.key);else if(e.key==='Backspace'||e.key==='Delete')erase();else if(e.key.startsWith('Arrow')&&selected>=0){let d={ArrowUp:-9,ArrowDown:9,ArrowLeft:-1,ArrowRight:1}[e.key];selected=Math.max(0,Math.min(80,selected+d));render()}});
+makePuzzle('medium');
+})();
+</script>
+</body>
+</html>
